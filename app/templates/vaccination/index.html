@@ -4,6 +4,23 @@
 {% block page_title %}疫苗接种{% endblock %}
 
 {% block content %}
+{% if expired_count > 0 %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-octagon-fill me-2"></i>
+    <strong>注意：</strong>有 {{ expired_count }} 条疫苗接种已过期未完成，请及时处理！
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% if upcoming %}
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>即将到期的疫苗接种：</strong>
+    有 {{ upcoming|length }} 条接种计划将在7天内到期
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
 <div class="filter-card">
     <form method="GET" action="{{ url_for('vaccination.index') }}">
         <div class="filter-row">
@@ -25,6 +42,14 @@
                     {% endfor %}
                 </select>
             </div>
+            <div class="filter-group">
+                <label>开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date }}">
+            </div>
+            <div class="filter-group">
+                <label>结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date }}">
+            </div>
             <div class="filter-group" style="align-self: flex-end;">
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-search me-1"></i>查询
@@ -37,15 +62,6 @@
     </form>
 </div>
 
-{% if upcoming %}
-<div class="alert alert-warning alert-dismissible fade show" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-    <strong>即将到期的疫苗接种：</strong>
-    有 {{ upcoming|length }} 条接种计划将在7天内到期
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-{% endif %}
-
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h6 class="mb-0"><i class="bi bi-list me-2"></i>疫苗接种记录</h6>
@@ -55,10 +71,10 @@
                     <i class="bi bi-download me-1"></i>导出
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, format='excel') }}">
+                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date, format='excel') }}">
                         <i class="bi bi-file-excel me-2"></i>Excel格式
                     </a></li>
-                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, format='csv') }}">
+                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date, format='csv') }}">
                         <i class="bi bi-file-text me-2"></i>CSV格式
                     </a></li>
                 </ul>
@@ -81,6 +97,7 @@
                         <th>下次接种</th>
                         <th>剂量</th>
                         <th>操作人</th>
+                        <th>状态</th>
                         <th>操作</th>
                     </tr>
                 </thead>
@@ -99,7 +116,22 @@
                         <td>{{ record.vaccination_date.strftime('%Y-%m-%d') }}</td>
                         <td>
                             {% if record.next_vaccination_date %}
-                            <span class="badge bg-warning">{{ record.next_vaccination_date.strftime('%Y-%m-%d') }}</span>
+                                {% set days_until = (record.next_vaccination_date - today).days %}
+                                {% if days_until < 0 %}
+                                <span class="badge bg-danger" title="已过期">
+                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% elif days_until <= 7 %}
+                                <span class="badge bg-warning" title="即将到期">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-success">
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% endif %}
                             {% else %}
                             -
                             {% endif %}
@@ -112,6 +144,20 @@
                             {% endif %}
                         </td>
                         <td>{{ record.operator.real_name if record.operator else '-' }}</td>
+                        <td>
+                            {% if record.next_vaccination_date %}
+                                {% set days_until = (record.next_vaccination_date - today).days %}
+                                {% if days_until < 0 %}
+                                <span class="badge bg-danger">已过期</span>
+                                {% elif days_until <= 7 %}
+                                <span class="badge bg-warning">即将到期</span>
+                                {% else %}
+                                <span class="badge bg-success">正常</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="badge bg-secondary">无下次</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <div class="action-buttons">
                                 <a href="{{ url_for('vaccination.detail', id=record.id) }}" class="btn btn-outline-info btn-sm" title="查看详情">
@@ -142,7 +188,7 @@
                 <ul class="pagination pagination-sm mb-0">
                     {% if pagination.has_prev %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.prev_num, vaccine=current_vaccine, livestock_id=current_livestock) }}">
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.prev_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">
                             <i class="bi bi-chevron-left"></i>
                         </a>
                     </li>
@@ -153,7 +199,7 @@
                     {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
                     {% if page_num %}
                     <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
-                        <a class="page-link" href="{{ url_for('vaccination.index', page=page_num, vaccine=current_vaccine, livestock_id=current_livestock) }}">{{ page_num }}</a>
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=page_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">{{ page_num }}</a>
                     </li>
                     {% else %}
                     <li class="page-item disabled"><span class="page-link">...</span></li>
@@ -162,7 +208,7 @@
                     
                     {% if pagination.has_next %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.next_num, vaccine=current_vaccine, livestock_id=current_livestock) }}">
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.next_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">
                             <i class="bi bi-chevron-right"></i>
                         </a>
                     </li>
@@ -182,4 +228,12 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        window.now = new Date();
+    });
+</script>
 {% endblock %}
