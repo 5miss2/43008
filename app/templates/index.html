@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-cow"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ livestock_count }}</h3>
+                <p>牲畜总数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-heart-pulse"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ breeding_count }}</h3>
+                <p>繁育记录</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon secondary">
+                <i class="bi bi-syringe"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ vaccination_count }}</h3>
+                <p>疫苗接种</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon danger">
+                <i class="bi bi-cash"></i>
+            </div>
+            <div class="stat-info">
+                <h3>¥{{ total_amount }}</h3>
+                <p>总成本</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-graph-up me-2"></i>今日概览</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h4 class="fw-bold text-primary">{{ male_count }}</h4>
+                            <p class="text-muted mb-0">公畜数量</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h4 class="fw-bold text-success">{{ female_count }}</h4>
+                            <p class="text-muted mb-0">母畜数量</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h4 class="fw-bold text-info">{{ today_feeding }}</h4>
+                            <p class="text-muted mb-0">今日投喂</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>最近繁育记录</h6>
+                <a href="{{ url_for('breeding.index') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_breeding %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>牲畜</th>
+                                <th>类型</th>
+                                <th>日期</th>
+                                <th>操作人</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_breeding %}
+                            <tr>
+                                <td>{{ record.livestock.tag_number if record.livestock else '-' }}</td>
+                                <td><span class="badge bg-info">{{ record.breeding_type }}</span></td>
+                                <td>{{ record.record_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ record.operator.real_name if record.operator else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                    <p class="mt-2">暂无繁育记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-bell-fill me-2"></i>待处理预警</h6>
+                <a href="{{ url_for('alert.index') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                <div class="list-group list-group-flush">
+                    {% for alert in alerts %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                {% if alert.priority == 'urgent' %}
+                                <span class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                                {% elif alert.priority == 'high' %}
+                                <span class="text-warning"><i class="bi bi-exclamation-circle-fill"></i></span>
+                                {% else %}
+                                <span class="text-info"><i class="bi bi-info-circle-fill"></i></span>
+                                {% endif %}
+                                {{ alert.title }}
+                            </h6>
+                        </div>
+                        <p class="mb-1 small text-muted">{{ alert.description or '暂无描述' }}</p>
+                        <small class="text-muted">
+                            <i class="bi bi-calendar3 me-1"></i>{{ alert.alert_date.strftime('%Y-%m-%d') }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-check-circle" style="font-size: 3rem; color: #198754;"></i>
+                    <p class="mt-2">暂无待处理预警</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-syringe me-2"></i>近期疫苗接种</h6>
+            </div>
+            <div class="card-body">
+                {% if upcoming_vaccinations %}
+                <div class="list-group list-group-flush">
+                    {% for v in upcoming_vaccinations %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ v.livestock.tag_number if v.livestock else '-' }}</h6>
+                                <p class="mb-0 small">{{ v.vaccine_name }}</p>
+                            </div>
+                            <span class="badge bg-warning">
+                                {{ v.next_vaccination_date.strftime('%m-%d') }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <p class="mb-0 small">近期无疫苗接种计划</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>最近疫苗接种</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_vaccination %}
+                <div class="list-group list-group-flush">
+                    {% for v in recent_vaccination %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ v.livestock.tag_number if v.livestock else '-' }}</h6>
+                                <p class="mb-0 small">{{ v.vaccine_name }}</p>
+                            </div>
+                            <span class="badge bg-success">
+                                {{ v.vaccination_date.strftime('%m-%d') }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <p class="mb-0 small">暂无疫苗接种记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

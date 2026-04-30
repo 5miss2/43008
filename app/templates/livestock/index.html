@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}牲畜档案 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}牲畜档案{% endblock %}
+
+{% block content %}
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('livestock.index') }}">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>搜索</label>
+                <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="耳标/名称/品种">
+            </div>
+            <div class="filter-group">
+                <label>种类</label>
+                <select class="form-select" name="species">
+                    <option value="">全部</option>
+                    {% for s in species_list %}
+                    <option value="{{ s }}" {% if current_species == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>状态</label>
+                <select class="form-select" name="status">
+                    <option value="">全部</option>
+                    <option value="active" {% if current_status == 'active' %}selected{% endif %}>正常</option>
+                    <option value="sick" {% if current_status == 'sick' %}selected{% endif %}>患病</option>
+                    <option value="sold" {% if current_status == 'sold' %}selected{% endif %}>已出售</option>
+                    <option value="dead" {% if current_status == 'dead' %}selected{% endif %}>已死亡</option>
+                </select>
+            </div>
+            <div class="filter-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+                <a href="{{ url_for('livestock.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-list me-2"></i>牲畜列表</h6>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download me-1"></i>导出
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('livestock.export', species=current_species, status=current_status, format='excel') }}">
+                        <i class="bi bi-file-excel me-2"></i>Excel格式
+                    </a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('livestock.export', species=current_species, status=current_status, format='csv') }}">
+                        <i class="bi bi-file-text me-2"></i>CSV格式
+                    </a></li>
+                </ul>
+            </div>
+            <a href="{{ url_for('livestock.add') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>添加牲畜
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if livestock_list %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>耳标编号</th>
+                        <th>名称</th>
+                        <th>种类</th>
+                        <th>品种</th>
+                        <th>性别</th>
+                        <th>出生日期</th>
+                        <th>当前体重</th>
+                        <th>状态</th>
+                        <th>栏舍/圈号</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for livestock in livestock_list %}
+                    <tr>
+                        <td><strong>{{ livestock.tag_number }}</strong></td>
+                        <td>{{ livestock.name or '-' }}</td>
+                        <td>{{ livestock.species }}</td>
+                        <td>{{ livestock.breed or '-' }}</td>
+                        <td>
+                            {% if livestock.gender == '公' %}
+                            <span class="badge bg-primary"><i class="bi bi-gender-male"></i> 公</span>
+                            {% else %}
+                            <span class="badge bg-danger"><i class="bi bi-gender-female"></i> 母</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if livestock.birth_date %}
+                            {{ livestock.birth_date.strftime('%Y-%m-%d') }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if livestock.current_weight %}
+                            <strong>{{ livestock.current_weight }}</strong> kg
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if livestock.status == 'active' %}
+                            <span class="badge bg-success">正常</span>
+                            {% elif livestock.status == 'sick' %}
+                            <span class="badge bg-warning">患病</span>
+                            {% elif livestock.status == 'sold' %}
+                            <span class="badge bg-info">已出售</span>
+                            {% elif livestock.status == 'dead' %}
+                            <span class="badge bg-secondary">已死亡</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if livestock.barn or livestock.pen %}
+                            {{ livestock.barn or '' }} / {{ livestock.pen or '' }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('livestock.detail', id=livestock.id) }}" class="btn btn-outline-info btn-sm" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('livestock.edit', id=livestock.id) }}" class="btn btn-outline-primary btn-sm" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form id="delete-form-{{ livestock.id }}" action="{{ url_for('livestock.delete', id=livestock.id) }}" method="POST" style="display: inline;">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('delete-form-{{ livestock.id }}')" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                显示 {{ (pagination.page - 1) * pagination.per_page + 1 }} - {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条，共 {{ pagination.total }} 条
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('livestock.index', page=pagination.prev_num, species=current_species, status=current_status, search=search) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('livestock.index', page=page_num, species=current_species, status=current_status, search=search) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('livestock.index', page=pagination.next_num, species=current_species, status=current_status, search=search) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-3 mb-0">暂无牲畜档案</p>
+            <p class="small text-muted">点击"添加牲畜"开始录入数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

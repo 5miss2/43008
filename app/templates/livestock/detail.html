@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}{{ livestock.tag_number }} - 牲畜详情{% endblock %}
+{% block page_title %}牲畜详情{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold mb-0">{{ livestock.tag_number }}</h3>
+                <p class="text-muted mb-0">{{ livestock.species }} · {{ livestock.breed or '未知品种' }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('livestock.edit', id=livestock.id) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i>编辑
+                </a>
+                <a href="{{ url_for('livestock.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>基本信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">耳标编号</span>
+                    <span class="detail-value"><strong>{{ livestock.tag_number }}</strong></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">名称</span>
+                    <span class="detail-value">{{ livestock.name or '未命名' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">种类</span>
+                    <span class="detail-value">{{ livestock.species }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">品种</span>
+                    <span class="detail-value">{{ livestock.breed or '未知' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">性别</span>
+                    <span class="detail-value">
+                        {% if livestock.gender == '公' %}
+                        <span class="badge bg-primary"><i class="bi bi-gender-male"></i> 公</span>
+                        {% else %}
+                        <span class="badge bg-danger"><i class="bi bi-gender-female"></i> 母</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">状态</span>
+                    <span class="detail-value">
+                        {% if livestock.status == 'active' %}
+                        <span class="badge bg-success">正常</span>
+                        {% elif livestock.status == 'sick' %}
+                        <span class="badge bg-warning">患病</span>
+                        {% elif livestock.status == 'sold' %}
+                        <span class="badge bg-info">已出售</span>
+                        {% else %}
+                        <span class="badge bg-secondary">已死亡</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-geo-alt me-2"></i>位置与生长信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">出生日期</span>
+                    <span class="detail-value">
+                        {% if livestock.birth_date %}
+                        {{ livestock.birth_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        未知
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">当前年龄</span>
+                    <span class="detail-value">
+                        {% if livestock.get_age_days() %}
+                        {{ livestock.get_age_months() }} 个月 ({{ livestock.get_age_days() }} 天)
+                        {% else %}
+                        未知
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">出生体重</span>
+                    <span class="detail-value">
+                        {% if livestock.birth_weight %}
+                        {{ livestock.birth_weight }} kg
+                        {% else %}
+                        未知
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">当前体重</span>
+                    <span class="detail-value">
+                        {% if livestock.get_latest_weight() %}
+                        <strong>{{ livestock.get_latest_weight() }} kg</strong>
+                        {% else %}
+                        未记录
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">栏舍</span>
+                    <span class="detail-value">{{ livestock.barn or '未分配' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">圈号</span>
+                    <span class="detail-value">{{ livestock.pen or '未分配' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-bar-chart-line me-2"></i>体重监测记录</h6>
+                <a href="{{ url_for('weight.add', livestock_id=livestock.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg me-1"></i>添加体重记录
+                </a>
+            </div>
+            <div class="card-body">
+                {% if weight_records %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>记录日期</th>
+                                <th>体重</th>
+                                <th>操作人</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in weight_records %}
+                            <tr>
+                                <td>{{ record.record_date.strftime('%Y-%m-%d') }}</td>
+                                <td><strong>{{ record.weight }} {{ record.unit }}</strong></td>
+                                <td>{{ record.operator.real_name if record.operator else '-' }}</td>
+                                <td>{{ record.notes or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4">
+                    <h6 class="mb-3"><i class="bi bi-graph-up me-2"></i>体重变化趋势</h6>
+                    <div class="chart-container">
+                        <canvas id="weightChart"></canvas>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                    <p class="mt-2 mb-0">暂无体重记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if livestock.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-journal-text me-2"></i>备注信息</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ livestock.notes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-link-45deg me-2"></i>相关操作</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('breeding.add', livestock_id=livestock.id) }}" class="btn btn-outline-info w-100">
+                            <i class="bi bi-heart-pulse me-2"></i>添加繁育记录
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('vaccination.add', livestock_id=livestock.id) }}" class="btn btn-outline-warning w-100">
+                            <i class="bi bi-syringe me-2"></i>添加疫苗记录
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('feeding.add', livestock_id=livestock.id) }}" class="btn btn-outline-success w-100">
+                            <i class="bi bi-box-seam me-2"></i>添加投喂记录
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('weight.add', livestock_id=livestock.id) }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-bar-chart-line me-2"></i>添加体重记录
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if weight_records %}
+<script>
+    fetch('{{ url_for("weight.chart", livestock_id=livestock.id) }}')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dates,
+                    datasets: [{
+                        label: '体重 (kg)',
+                        data: data.weights,
+                        borderColor: '#2e7d32',
+                        backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: '体重 (kg)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    }
+                }
+            });
+        });
+</script>
+{% endif %}
+{% endblock %}

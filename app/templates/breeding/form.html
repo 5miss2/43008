@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.livestock_id.label(class="form-label") }}
+                            {{ form.livestock_id(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.breeding_type.label(class="form-label") }}
+                            {{ form.breeding_type(class="form-select") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.record_date.label(class="form-label") }}
+                            {{ form.record_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.method.label(class="form-label") }}
+                            {{ form.method(class="form-select") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.partner_tag.label(class="form-label") }}
+                            {{ form.partner_tag(class="form-control", placeholder="配种对象耳标编号") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.expected_delivery_date.label(class="form-label") }}
+                            {{ form.expected_delivery_date(class="form-control", type="date") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.actual_delivery_date.label(class="form-label") }}
+                            {{ form.actual_delivery_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            {{ form.offspring_count.label(class="form-label") }}
+                            {{ form.offspring_count(class="form-control", type="number", placeholder="产仔数") }}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            {{ form.offspring_healthy.label(class="form-label") }}
+                            {{ form.offspring_healthy(class="form-control", type="number", placeholder="健康数") }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", rows=3, placeholder="输入备注信息...") }}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('breeding.index') }}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>填写说明</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small text-muted">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>繁育类型</strong>：选择配种、怀孕确认、分娩或断奶
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>配种方式</strong>：自然交配或人工授精
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>预产期</strong>：根据配种日期和妊娠期计算
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>产仔数量</strong>：分娩时填写总产仔数
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>健康仔数</strong>：存活且健康的仔数
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

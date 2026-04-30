@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}成本核算 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}成本核算{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="stat-card">
+            <div class="stat-icon danger">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="stat-info">
+                <h3>¥ {{ total_amount }}</h3>
+                <p>总成本</p>
+            </div>
+            {% if type_stats %}
+            <div class="ms-auto">
+                <div class="small text-muted mb-2">成本构成</div>
+                <div class="d-flex gap-3">
+                    {% for type_name, total in type_stats.items() %}
+                    <div class="text-center">
+                        <div class="fw-bold">¥ {{ total }}</div>
+                        <div class="small text-muted">
+                            {% if type_name == 'feed' %}饲料
+                            {% elif type_name == 'vaccine' %}疫苗
+                            {% elif type_name == 'medicine' %}药品
+                            {% elif type_name == 'labor' %}人工
+                            {% elif type_name == 'equipment' %}设备
+                            {% else %}其他{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('cost.index') }}">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>成本类型</label>
+                <select class="form-select" name="type">
+                    <option value="">全部</option>
+                    {% for t in type_list %}
+                    <option value="{{ t }}" {% if current_type == t %}selected{% endif %}>
+                        {% if t == 'feed' %}饲料
+                        {% elif t == 'vaccine' %}疫苗
+                        {% elif t == 'medicine' %}药品
+                        {% elif t == 'labor' %}人工
+                        {% elif t == 'equipment' %}设备
+                        {% elif t == 'other' %}其他
+                        {% else %}{{ t }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>分类</label>
+                <select class="form-select" name="category">
+                    <option value="">全部</option>
+                    {% for c in category_list %}
+                    <option value="{{ c }}" {% if current_category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date }}">
+            </div>
+            <div class="filter-group">
+                <label>结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date }}">
+            </div>
+            <div class="filter-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+                <a href="{{ url_for('cost.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-list me-2"></i>成本记录列表</h6>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download me-1"></i>导出
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('cost.export', type=current_type, start_date=start_date, end_date=end_date, format='excel') }}">
+                        <i class="bi bi-file-excel me-2"></i>Excel格式
+                    </a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('cost.export', type=current_type, start_date=start_date, end_date=end_date, format='csv') }}">
+                        <i class="bi bi-file-text me-2"></i>CSV格式
+                    </a></li>
+                </ul>
+            </div>
+            <a href="{{ url_for('cost.add') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>添加记录
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>成本类型</th>
+                        <th>项目名称</th>
+                        <th>分类</th>
+                        <th>数量</th>
+                        <th>单价</th>
+                        <th>总金额</th>
+                        <th>发生日期</th>
+                        <th>供应商</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>
+                            {% if record.cost_type == 'feed' %}
+                            <span class="badge bg-success">饲料</span>
+                            {% elif record.cost_type == 'vaccine' %}
+                            <span class="badge bg-primary">疫苗</span>
+                            {% elif record.cost_type == 'medicine' %}
+                            <span class="badge bg-info">药品</span>
+                            {% elif record.cost_type == 'labor' %}
+                            <span class="badge bg-warning">人工</span>
+                            {% elif record.cost_type == 'equipment' %}
+                            <span class="badge bg-secondary">设备</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">其他</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ record.item_name }}</strong></td>
+                        <td>{{ record.category or '-' }}</td>
+                        <td>
+                            {% if record.quantity %}
+                            {{ record.quantity }} {{ record.unit or '' }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.unit_price %}
+                            ¥ {{ record.unit_price }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td><strong class="text-danger">¥ {{ record.total_amount }}</strong></td>
+                        <td>{{ record.cost_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ record.supplier or '-' }}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('cost.detail', id=record.id) }}" class="btn btn-outline-info btn-sm" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('cost.edit', id=record.id) }}" class="btn btn-outline-primary btn-sm" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form id="delete-form-{{ record.id }}" action="{{ url_for('cost.delete', id=record.id) }}" method="POST" style="display: inline;">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('delete-form-{{ record.id }}')" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                显示 {{ (pagination.page - 1) * pagination.per_page + 1 }} - {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条，共 {{ pagination.total }} 条
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('cost.index', page=pagination.prev_num, type=current_type, category=current_category, start_date=start_date, end_date=end_date) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('cost.index', page=page_num, type=current_type, category=current_category, start_date=start_date, end_date=end_date) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('cost.index', page=pagination.next_num, type=current_type, category=current_category, start_date=start_date, end_date=end_date) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-3 mb-0">暂无成本记录</p>
+            <p class="small text-muted">点击"添加记录"开始录入数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
