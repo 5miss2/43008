@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}饲料投喂 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}饲料投喂{% endblock %}
+
+{% block content %}
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('feeding.index') }}">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>饲料类型</label>
+                <select class="form-select" name="feed_type">
+                    <option value="">全部</option>
+                    {% for f in feed_type_list %}
+                    <option value="{{ f }}" {% if current_feed_type == f %}selected{% endif %}>{{ f }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>牲畜</label>
+                <select class="form-select" name="livestock_id">
+                    <option value="">全部</option>
+                    {% for l in livestock_list %}
+                    <option value="{{ l.id }}" {% if current_livestock == l.id %}selected{% endif %}>{{ l.tag_number }} - {{ l.species }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>投喂日期</label>
+                <input type="date" class="form-control" name="feed_date" value="{{ current_date }}">
+            </div>
+            <div class="filter-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+                <a href="{{ url_for('feeding.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ today_total }}</h3>
+                <p>今日投喂总量 (kg)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ records|length if records else 0 }}</h3>
+                <p>今日投喂记录</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-list me-2"></i>饲料投喂记录</h6>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download me-1"></i>导出
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('feeding.export', feed_type=current_feed_type, feed_date=current_date, format='excel') }}">
+                        <i class="bi bi-file-excel me-2"></i>Excel格式
+                    </a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('feeding.export', feed_type=current_feed_type, feed_date=current_date, format='csv') }}">
+                        <i class="bi bi-file-text me-2"></i>CSV格式
+                    </a></li>
+                </ul>
+            </div>
+            <a href="{{ url_for('feeding.add') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>添加记录
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>牲畜耳标</th>
+                        <th>饲料类型</th>
+                        <th>饲料批号</th>
+                        <th>投喂日期</th>
+                        <th>投喂时间</th>
+                        <th>投喂数量</th>
+                        <th>操作人</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>
+                            {% if record.livestock %}
+                            <a href="{{ url_for('livestock.detail', id=record.livestock.id) }}">{{ record.livestock.tag_number }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ record.feed_type }}</strong></td>
+                        <td>{{ record.feed_batch or '-' }}</td>
+                        <td>{{ record.feed_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if record.feeding_time %}
+                            <span class="badge bg-info">{{ record.feeding_time }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ record.quantity }}</strong> {{ record.unit }}</td>
+                        <td>{{ record.operator.real_name if record.operator else '-' }}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('feeding.detail', id=record.id) }}" class="btn btn-outline-info btn-sm" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('feeding.edit', id=record.id) }}" class="btn btn-outline-primary btn-sm" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form id="delete-form-{{ record.id }}" action="{{ url_for('feeding.delete', id=record.id) }}" method="POST" style="display: inline;">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('delete-form-{{ record.id }}')" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                显示 {{ (pagination.page - 1) * pagination.per_page + 1 }} - {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条，共 {{ pagination.total }} 条
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('feeding.index', page=pagination.prev_num, feed_type=current_feed_type, livestock_id=current_livestock, feed_date=current_date) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('feeding.index', page=page_num, feed_type=current_feed_type, livestock_id=current_livestock, feed_date=current_date) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('feeding.index', page=pagination.next_num, feed_type=current_feed_type, livestock_id=current_livestock, feed_date=current_date) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-3 mb-0">暂无饲料投喂记录</p>
+            <p class="small text-muted">点击"添加记录"开始录入数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}繁育记录详情 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}繁育记录详情{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold mb-0">
+                    {% if record.livestock %}
+                    {{ record.livestock.tag_number }}
+                    {% else %}
+                    繁育记录
+                    {% endif %}
+                </h3>
+                <p class="text-muted mb-0">
+                    <span class="badge 
+                        {% if record.breeding_type == '配种' %}bg-info
+                        {% elif record.breeding_type == '怀孕' %}bg-warning
+                        {% elif record.breeding_type == '分娩' %}bg-success
+                        {% else %}bg-secondary{% endif %}">
+                        {{ record.breeding_type }}
+                    </span>
+                    · {{ record.record_date.strftime('%Y-%m-%d') }}
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('breeding.edit', id=record.id) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i>编辑
+                </a>
+                <a href="{{ url_for('breeding.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>基本信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">牲畜</span>
+                    <span class="detail-value">
+                        {% if record.livestock %}
+                        <a href="{{ url_for('livestock.detail', id=record.livestock.id) }}">{{ record.livestock.tag_number }}</a>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">繁育类型</span>
+                    <span class="detail-value">
+                        <span class="badge 
+                            {% if record.breeding_type == '配种' %}bg-info
+                            {% elif record.breeding_type == '怀孕' %}bg-warning
+                            {% elif record.breeding_type == '分娩' %}bg-success
+                            {% else %}bg-secondary{% endif %}">
+                            {{ record.breeding_type }}
+                        </span>
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">记录日期</span>
+                    <span class="detail-value">{{ record.record_date.strftime('%Y-%m-%d') }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">配种对象</span>
+                    <span class="detail-value">{{ record.partner_tag or '-' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">配种方式</span>
+                    <span class="detail-value">{{ record.method or '-' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-calendar3 me-2"></i>分娩信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">预产期</span>
+                    <span class="detail-value">
+                        {% if record.expected_delivery_date %}
+                        {{ record.expected_delivery_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">实际分娩日期</span>
+                    <span class="detail-value">
+                        {% if record.actual_delivery_date %}
+                        {{ record.actual_delivery_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">产仔数量</span>
+                    <span class="detail-value">
+                        {% if record.offspring_count is not none %}
+                        <strong class="text-primary">{{ record.offspring_count }}</strong>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">健康仔数</span>
+                    <span class="detail-value">
+                        {% if record.offspring_healthy is not none %}
+                        <strong class="text-success">{{ record.offspring_healthy }}</strong>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">操作人</span>
+                    <span class="detail-value">{{ record.operator.real_name if record.operator else '-' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if record.notes %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-journal-text me-2"></i>备注信息</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ record.notes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
