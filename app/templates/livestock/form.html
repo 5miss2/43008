@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.tag_number.label(class="form-label") }}
+                            {{ form.tag_number(class="form-control", placeholder="请输入耳标编号") }}
+                            {% if form.tag_number.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.tag_number.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control", placeholder="可选：输入牲畜名称") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.species.label(class="form-label") }}
+                            {{ form.species(class="form-select") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.breed.label(class="form-label") }}
+                            {{ form.breed(class="form-control", placeholder="如：西门塔尔") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.gender.label(class="form-label") }}
+                            {{ form.gender(class="form-select") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.birth_date.label(class="form-label") }}
+                            {{ form.birth_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.birth_weight.label(class="form-label") }}
+                            {{ form.birth_weight(class="form-control", placeholder="kg", type="number", step="0.1") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.current_weight.label(class="form-label") }}
+                            {{ form.current_weight(class="form-control", placeholder="kg", type="number", step="0.1") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.status.label(class="form-label") }}
+                            {{ form.status(class="form-select") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.barn.label(class="form-label") }}
+                            {{ form.barn(class="form-control", placeholder="如：A区") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.pen.label(class="form-label") }}
+                            {{ form.pen(class="form-control", placeholder="如：A1") }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", rows=3, placeholder="输入备注信息...") }}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('livestock.index') }}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>填写说明</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small text-muted">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>耳标编号</strong>：必填，必须唯一，用于标识每头牲畜
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>种类</strong>：选择牲畜的种类（牛、羊、猪等）
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>品种</strong>：填写具体的品种信息
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>出生日期</strong>：用于计算年龄和出栏预警
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>当前体重</strong>：会自动创建一条体重记录
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>栏舍/圈号</strong>：用于定位牲畜所在位置
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

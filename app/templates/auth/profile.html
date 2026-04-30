@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}个人资料{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <div class="user-avatar mx-auto" style="width: 100px; height: 100px; font-size: 2.5rem;">
+                        {{ (current_user.real_name or current_user.username)[0].upper() }}
+                    </div>
+                </div>
+                <h4 class="fw-bold">{{ current_user.real_name or current_user.username }}</h4>
+                <p class="text-muted mb-3">
+                    {% if current_user.role == 'admin' %}
+                    <span class="badge bg-primary">超级管理员</span>
+                    {% elif current_user.role == 'manager' %}
+                    <span class="badge bg-success">管理员</span>
+                    {% elif current_user.role == 'veterinarian' %}
+                    <span class="badge bg-info">兽医</span>
+                    {% elif current_user.role == 'feeder' %}
+                    <span class="badge bg-warning">饲养员</span>
+                    {% else %}
+                    <span class="badge bg-secondary">普通用户</span>
+                    {% endif %}
+                </p>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    注册时间：{{ current_user.created_at.strftime('%Y-%m-%d') }}
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>基本信息</h6>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">用户名</span>
+                    <span class="detail-value">{{ current_user.username }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">邮箱</span>
+                    <span class="detail-value">{{ current_user.email }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">真实姓名</span>
+                    <span class="detail-value">{{ current_user.real_name or '未填写' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">联系电话</span>
+                    <span class="detail-value">{{ current_user.phone or '未填写' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">用户角色</span>
+                    <span class="detail-value">
+                        {% if current_user.role == 'admin' %}超级管理员
+                        {% elif current_user.role == 'manager' %}管理员
+                        {% elif current_user.role == 'veterinarian' %}兽医
+                        {% elif current_user.role == 'feeder' %}饲养员
+                        {% else %}普通用户{% endif %}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">最后更新</span>
+                    <span class="detail-value">{{ current_user.updated_at.strftime('%Y-%m-%d %H:%M') if current_user.updated_at else '未更新' }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>权限说明</h6>
+            </div>
+            <div class="card-body">
+                {% if current_user.role == 'admin' %}
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <strong>超级管理员权限：</strong>拥有系统全部功能权限，可管理所有用户和数据。
+                </div>
+                {% elif current_user.role == 'manager' %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>管理员权限：</strong>可管理牲畜档案、繁育记录、疫苗接种、饲料投喂、体重监测、成本核算等功能。
+                </div>
+                {% elif current_user.role == 'veterinarian' %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>兽医权限：</strong>可查看牲畜档案，管理疫苗接种记录和健康相关数据。
+                </div>
+                {% elif current_user.role == 'feeder' %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>饲养员权限：</strong>可查看牲畜档案，管理饲料投喂和体重记录。
+                </div>
+                {% else %}
+                <div class="alert alert-secondary">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>普通用户权限：</strong>仅可查看基础数据。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

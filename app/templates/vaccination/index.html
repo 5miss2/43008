@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}疫苗接种 - 畜牧养殖管理系统{% endblock %}
+{% block page_title %}疫苗接种{% endblock %}
+
+{% block content %}
+{% if expired_count > 0 %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-octagon-fill me-2"></i>
+    <strong>注意：</strong>有 {{ expired_count }} 条疫苗接种已过期未完成，请及时处理！
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% if upcoming %}
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>即将到期的疫苗接种：</strong>
+    有 {{ upcoming|length }} 条接种计划将在7天内到期
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('vaccination.index') }}">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>疫苗名称</label>
+                <select class="form-select" name="vaccine">
+                    <option value="">全部</option>
+                    {% for v in vaccine_list %}
+                    <option value="{{ v }}" {% if current_vaccine == v %}selected{% endif %}>{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>牲畜</label>
+                <select class="form-select" name="livestock_id">
+                    <option value="">全部</option>
+                    {% for l in livestock_list %}
+                    <option value="{{ l.id }}" {% if current_livestock == l.id %}selected{% endif %}>{{ l.tag_number }} - {{ l.species }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>开始日期</label>
+                <input type="date" class="form-control" name="start_date" value="{{ start_date }}">
+            </div>
+            <div class="filter-group">
+                <label>结束日期</label>
+                <input type="date" class="form-control" name="end_date" value="{{ end_date }}">
+            </div>
+            <div class="filter-group" style="align-self: flex-end;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>查询
+                </button>
+                <a href="{{ url_for('vaccination.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-list me-2"></i>疫苗接种记录</h6>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download me-1"></i>导出
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date, format='excel') }}">
+                        <i class="bi bi-file-excel me-2"></i>Excel格式
+                    </a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('vaccination.export', vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date, format='csv') }}">
+                        <i class="bi bi-file-text me-2"></i>CSV格式
+                    </a></li>
+                </ul>
+            </div>
+            <a href="{{ url_for('vaccination.add') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>添加记录
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>牲畜耳标</th>
+                        <th>疫苗名称</th>
+                        <th>疫苗批号</th>
+                        <th>接种日期</th>
+                        <th>下次接种</th>
+                        <th>剂量</th>
+                        <th>操作人</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>
+                            {% if record.livestock %}
+                            <a href="{{ url_for('livestock.detail', id=record.livestock.id) }}">{{ record.livestock.tag_number }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ record.vaccine_name }}</strong></td>
+                        <td>{{ record.vaccine_batch or '-' }}</td>
+                        <td>{{ record.vaccination_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if record.next_vaccination_date %}
+                                {% set days_until = (record.next_vaccination_date - today).days %}
+                                {% if days_until < 0 %}
+                                <span class="badge bg-danger" title="已过期">
+                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% elif days_until <= 7 %}
+                                <span class="badge bg-warning" title="即将到期">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-success">
+                                    {{ record.next_vaccination_date.strftime('%Y-%m-%d') }}
+                                </span>
+                                {% endif %}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.dosage %}
+                            {{ record.dosage }} {{ record.dosage_unit }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ record.operator.real_name if record.operator else '-' }}</td>
+                        <td>
+                            {% if record.next_vaccination_date %}
+                                {% set days_until = (record.next_vaccination_date - today).days %}
+                                {% if days_until < 0 %}
+                                <span class="badge bg-danger">已过期</span>
+                                {% elif days_until <= 7 %}
+                                <span class="badge bg-warning">即将到期</span>
+                                {% else %}
+                                <span class="badge bg-success">正常</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="badge bg-secondary">无下次</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('vaccination.detail', id=record.id) }}" class="btn btn-outline-info btn-sm" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('vaccination.edit', id=record.id) }}" class="btn btn-outline-primary btn-sm" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form id="delete-form-{{ record.id }}" action="{{ url_for('vaccination.delete', id=record.id) }}" method="POST" style="display: inline;">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('delete-form-{{ record.id }}')" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                显示 {{ (pagination.page - 1) * pagination.per_page + 1 }} - {{ pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total }} 条，共 {{ pagination.total }} 条
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.prev_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=page_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('vaccination.index', page=pagination.next_num, vaccine=current_vaccine, livestock_id=current_livestock, start_date=start_date, end_date=end_date) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-3 mb-0">暂无疫苗接种记录</p>
+            <p class="small text-muted">点击"添加记录"开始录入数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        window.now = new Date();
+    });
+</script>
+{% endblock %}
